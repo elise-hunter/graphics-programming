@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\SkyBox.obj",
+            "outputs": [
+                "Debug\\SkyBox.h.obj.dt.module.json",
+                "Debug\\SkyBox.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

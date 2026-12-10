@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\LampGeometry.obj",
+            "outputs": [
+                "Debug\\LampGeometry.cpp.obj.dt.module.json",
+                "Debug\\LampGeometry.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

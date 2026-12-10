@@ -1,0 +1,151 @@
+#version 450
+
+// Moves each ball, bounces it off the box and writes its matrix.
+// With culling on, only balls the camera can see get a matrix, and the
+// shader counts them straight into the draw command so the CPU never has to.
+
+layout (local_size_x = 64) in; // LOCAL_SIZE in MainGame.cpp
+
+// vec4 not vec3: std430 pads each vec3 to 16 bytes anyway
+layout (std430, binding = 3) buffer Positions
+{
+	vec4 position[];
+};
+
+layout (std430, binding = 4) buffer Velocities
+{
+	vec4 velocity[];
+};
+
+layout (std430, binding = 2) writeonly buffer Models
+{
+	mat4 model[];
+};
+
+// The draw command glDrawElementsIndirect reads.
+// The CPU resets instanceCount to 0 each frame; each visible ball adds 1.
+layout (std430, binding = 6) buffer DrawCommand
+{
+	uint indexCount;
+	uint instanceCount;
+	uint firstIndex;
+	int baseVertex;
+	uint baseInstance;
+};
+
+uniform float time;
+uniform float dt; // seconds since the last frame
+uniform uint objectCount;
+uniform float halfSide; // x and z stay between -halfSide and halfSide
+uniform float boxHeight; // y stays between 0 and boxHeight
+
+uniform bool cullOn;
+uniform vec4 frustumPlanes[6]; // xyz points inward, w is the offset
+uniform float cullRadius; // size of the ball's bounding sphere
+
+const float OBJECT_SCALE = 0.6;
+
+// how many balls in this workgroup are visible, and where their slots start
+shared uint groupVisible;
+shared uint groupStart;
+
+// put p back inside the wall and flip v
+void bounce(inout float p, inout float v, float lo, float hi)
+{
+	if (p > hi)
+	{
+		p = hi;
+		v = -abs(v);
+	}
+	if (p < lo)
+	{
+		p = lo;
+		v = abs(v);
+	}
+}
+
+// a sphere is out of view if it is fully behind any one of the six planes
+bool insideFrustum(vec3 centre, float radius)
+{
+	for (int k = 0; k < 6; k++)
+	{
+		if (dot(frustumPlanes[k].xyz, centre) + frustumPlanes[k].w < -radius)
+			return false;
+	}
+	return true;
+}
+
+void main()
+{
+	uint i = gl_GlobalInvocationID.x;
+
+	// The last workgroup has spare threads past the end. They can't return early,
+	// because every thread must reach the barrier() calls below.
+	bool inRange = i < objectCount;
+
+	vec3 p = vec3(0.0);
+	if (inRange)
+	{
+		p = position[i].xyz;
+		vec3 v = velocity[i].xyz;
+
+		p += v * dt;
+		bounce(p.x, v.x, -halfSide, halfSide);
+		bounce(p.y, v.y, 0.0, boxHeight);
+		bounce(p.z, v.z, -halfSide, halfSide);
+
+		position[i] = vec4(p, 0.0);
+		velocity[i] = vec4(v, 0.0);
+	}
+
+	// Pick where this ball's matrix goes. Culling off: its own slot.
+	// Culling on: the next free slot at the front. Each group counts its own
+	// visible balls first, then makes one atomicAdd on the shared total,
+	// which is much faster than every ball adding to it one by one.
+	bool visible = inRange && (!cullOn || insideFrustum(p, cullRadius));
+	uint slot = i;
+	if (cullOn)
+	{
+		if (gl_LocalInvocationIndex == 0)
+			groupVisible = 0;
+		barrier();
+
+		uint inGroup = 0;
+		if (visible)
+			inGroup = atomicAdd(groupVisible, 1);
+		barrier();
+
+		if (gl_LocalInvocationIndex == 0)
+			groupStart = atomicAdd(instanceCount, groupVisible);
+		barrier();
+
+		slot = groupStart + inGroup;
+	}
+	if (!visible)
+		return;
+
+	// same matrix the CPU builds: spin around y, scale, then move into place
+	float angle = time + float(i) * 0.01;
+	float c = cos(angle);
+	float s = sin(angle);
+
+	mat4 rotate = mat4(
+		vec4(  c, 0.0,   -s, 0.0),
+		vec4(0.0, 1.0,  0.0, 0.0),
+		vec4(  s, 0.0,    c, 0.0),
+		vec4(0.0, 0.0,  0.0, 1.0));
+
+	mat4 scale = mat4(
+		vec4(OBJECT_SCALE, 0.0, 0.0, 0.0),
+		vec4(0.0, OBJECT_SCALE, 0.0, 0.0),
+		vec4(0.0, 0.0, OBJECT_SCALE, 0.0),
+		vec4(0.0, 0.0, 0.0, 1.0));
+
+	mat4 translate = mat4(
+		vec4(1.0, 0.0, 0.0, 0.0),
+		vec4(0.0, 1.0, 0.0, 0.0),
+		vec4(0.0, 0.0, 1.0, 0.0),
+		vec4(p, 1.0));
+
+	model[slot] = translate * rotate * scale;
+}

@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\GpuTimers.obj",
+            "outputs": [
+                "Debug\\GpuTimers.h.obj.dt.module.json",
+                "Debug\\GpuTimers.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

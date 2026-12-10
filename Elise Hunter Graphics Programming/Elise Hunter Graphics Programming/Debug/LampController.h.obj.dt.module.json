@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\LampController.obj",
+            "outputs": [
+                "Debug\\LampController.h.obj.dt.module.json",
+                "Debug\\LampController.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

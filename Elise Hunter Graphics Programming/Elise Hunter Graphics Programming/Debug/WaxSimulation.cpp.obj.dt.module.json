@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\WaxSimulation.obj",
+            "outputs": [
+                "Debug\\WaxSimulation.cpp.obj.dt.module.json",
+                "Debug\\WaxSimulation.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\LavaLamp.obj",
+            "outputs": [
+                "Debug\\LavaLamp.h.obj.dt.module.json",
+                "Debug\\LavaLamp.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\LavaLampGame.obj",
+            "outputs": [
+                "Debug\\LavaLampGame.h.obj.dt.module.json",
+                "Debug\\LavaLampGame.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}
